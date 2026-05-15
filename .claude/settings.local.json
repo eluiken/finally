@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "WebFetch(domain:massive.com)",
+      "WebFetch(domain:polygon.io)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:polygon.readthedocs.io)"
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "autoAllowBashIfSandboxed": true
+  }
+}

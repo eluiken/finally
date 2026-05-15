@@ -1,62 +1,76 @@
 # FinAlly — AI Trading Workstation
 
-A visually stunning AI-powered trading workstation that streams live market data, simulates portfolio trading, and integrates an LLM chat assistant that can analyze positions and execute trades via natural language.
-
-Built entirely by coding agents as a capstone project for an agentic AI coding course.
+A visually stunning AI-powered trading workstation that streams live market data, lets you trade a simulated portfolio, and integrates an LLM chat assistant that can analyze positions and execute trades on your behalf. Think Bloomberg terminal with an AI copilot.
 
 ## Features
 
-- **Live price streaming** via SSE with green/red flash animations
-- **Simulated portfolio** — $10k virtual cash, market orders, instant fills
-- **Portfolio visualizations** — heatmap (treemap), P&L chart, positions table
-- **AI chat assistant** — analyzes holdings, suggests and auto-executes trades
-- **Watchlist management** — track tickers manually or via AI
-- **Dark terminal aesthetic** — Bloomberg-inspired, data-dense layout
-
-## Architecture
-
-Single Docker container serving everything on port 8000:
-
-- **Frontend**: Next.js (static export) with TypeScript and Tailwind CSS
-- **Backend**: FastAPI (Python/uv) with SSE streaming
-- **Database**: SQLite with lazy initialization
-- **AI**: LiteLLM → OpenRouter (Cerebras inference) with structured outputs
-- **Market data**: Built-in GBM simulator (default) or Massive API (optional)
+- **Live price streaming** via SSE — prices flash green/red on change with sparkline mini-charts
+- **Simulated portfolio** — $10,000 virtual cash, instant market order fills, no fees
+- **Portfolio visualization** — treemap heatmap by P&L weight + portfolio value chart over time
+- **AI chat assistant** — ask about your portfolio, get analysis, execute trades via natural language
+- **Dual market data** — built-in simulator (default) or real data via Massive/Polygon.io API
 
 ## Quick Start
 
 ```bash
-# Clone and configure
+# Copy and configure environment variables
 cp .env.example .env
-# Add your OPENROUTER_API_KEY to .env
+# Add your OpenRouter API key (required for AI chat)
 
-# Run with Docker
-docker build -t finally .
+# Build and run
 docker run -v finally-data:/app/db -p 8000:8000 --env-file .env finally
 
-# Open http://localhost:8000
+# Or use the provided scripts
+./scripts/start_mac.sh
 ```
+
+Open [http://localhost:8000](http://localhost:8000).
 
 ## Environment Variables
 
 | Variable | Required | Description |
 |---|---|---|
-| `OPENROUTER_API_KEY` | Yes | OpenRouter API key for AI chat |
-| `MASSIVE_API_KEY` | No | Massive (Polygon.io) key for real market data; omit to use simulator |
+| `OPENROUTER_API_KEY` | Yes | OpenRouter key for LLM chat (uses Cerebras inference) |
+| `MASSIVE_API_KEY` | No | Polygon.io key for real market data (simulator used if absent) |
 | `LLM_MOCK` | No | Set `true` for deterministic mock LLM responses (testing) |
 
-## Project Structure
+## Stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | Next.js (TypeScript, static export), Tailwind CSS, Lightweight Charts |
+| Backend | FastAPI (Python), uv, SQLite |
+| AI | LiteLLM → OpenRouter → Cerebras (fast inference) |
+| Deployment | Single Docker container, port 8000 |
+
+## Architecture
 
 ```
-finally/
-├── frontend/    # Next.js static export
-├── backend/     # FastAPI uv project
-├── planning/    # Project documentation and agent contracts
-├── test/        # Playwright E2E tests
-├── db/          # SQLite volume mount (runtime)
-└── scripts/     # Start/stop helpers
+Docker Container (port 8000)
+├── FastAPI
+│   ├── /api/*           REST endpoints
+│   ├── /api/stream/*    SSE price streaming
+│   └── /*               Static Next.js frontend
+├── SQLite (volume-mounted at db/finally.db)
+└── Background tasks: market data (~500ms), portfolio snapshots (30s)
 ```
 
-## License
+## Development
 
-See [LICENSE](LICENSE).
+```bash
+# Backend
+cd backend && uv sync && uv run uvicorn app.main:app --reload
+
+# Frontend
+cd frontend && npm install && npm run dev
+```
+
+## Testing
+
+```bash
+# Backend unit tests
+cd backend && uv run pytest
+
+# E2E tests (requires Docker)
+cd test && docker compose -f docker-compose.test.yml up
+```
