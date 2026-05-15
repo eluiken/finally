@@ -1,5 +1,4 @@
 """SSE streaming endpoint for live price updates."""
-
 from __future__ import annotations
 
 import asyncio
@@ -30,7 +29,7 @@ def create_stream_router(price_cache: PriceCache) -> APIRouter:
         Streams all tracked ticker prices every ~500ms. The client connects
         with EventSource and receives events in the format:
 
-            data: {"AAPL": {"ticker": "AAPL", "price": 190.50, ...}, ...}
+            data: {"AAPL": {"ticker": "AAPL", "price": 190.50, "open_price": 189.00, ...}, ...}
 
         Includes a retry directive so the browser auto-reconnects on
         disconnection (EventSource built-in behavior).
@@ -57,11 +56,15 @@ async def _generate_events(
 
     Sends all prices every `interval` seconds. Stops when the client
     disconnects (detected via request.is_disconnected()).
+
+    Tracks open_price per ticker — the first price seen since this SSE
+    connection was established. Used by the frontend for session change %.
     """
     # Tell the client to retry after 1 second if the connection drops
     yield "retry: 1000\n\n"
 
     last_version = -1
+    open_prices: dict[str, float] = {}
     client_ip = request.client.host if request.client else "unknown"
     logger.info("SSE client connected: %s", client_ip)
 
@@ -78,9 +81,15 @@ async def _generate_events(
                 prices = price_cache.get_all()
 
                 if prices:
-                    data = {ticker: update.to_dict() for ticker, update in prices.items()}
-                    payload = json.dumps(data)
-                    yield f"data: {payload}\n\n"
+                    data = {}
+                    for ticker, update in prices.items():
+                        # First price seen for this ticker on this connection = open price
+                        if ticker not in open_prices:
+                            open_prices[ticker] = update.price
+                        entry = update.to_dict()
+                        entry["open_price"] = open_prices[ticker]
+                        data[ticker] = entry
+                    yield f"data: {json.dumps(data)}\n\n"
 
             await asyncio.sleep(interval)
     except asyncio.CancelledError:
