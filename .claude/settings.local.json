@@ -5,11 +5,15 @@
       "WebFetch(domain:massive.com)",
       "WebFetch(domain:polygon.io)",
       "WebFetch(domain:github.com)",
-      "WebFetch(domain:polygon.readthedocs.io)"
+      "WebFetch(domain:polygon.readthedocs.io)",
+      "WebFetch(domain:api.anthropic.com)",
+      "WebFetch(domain:api.githubcopilot.com)",
+      "WebFetch(domain:http-intake.logs.us5.datadoghq.com)",
+      "WebFetch(domain:registry.npmjs.org)"
     ]
   },
   "sandbox": {
-    "enabled": true,
-    "autoAllowBashIfSandboxed": true
+    "enabled": false,
+    "autoAllowBashIfSandboxed": false
   }
 }
