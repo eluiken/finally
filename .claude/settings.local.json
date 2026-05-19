@@ -31,7 +31,10 @@
       "Bash(docker stop *)",
       "Bash(docker rm *)",
       "Bash(docker compose *)",
-      "Bash(git add *)"
+      "Bash(git add *)",
+      "Bash(git rm *)",
+      "Bash(./scripts/start_mac.sh --no-open)",
+      "Bash(./scripts/stop_mac.sh *)"
     ]
   },
   "sandbox": {
