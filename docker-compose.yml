@@ -1,0 +1,29 @@
+# FinAlly — convenience wrapper for `docker compose up`.
+# For production-style single-container runs use the start scripts in scripts/.
+
+services:
+  finally:
+    image: finally:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: finally
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      DB_PATH: /app/db/finally.db
+    volumes:
+      - finally-data:/app/db
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  finally-data:
+    name: finally-data

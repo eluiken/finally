@@ -1,0 +1,18 @@
+# Playwright test runner image.
+# Kept in test/ so the production image does not need browser deps.
+FROM mcr.microsoft.com/playwright:v1.48.0-jammy
+
+WORKDIR /tests
+
+# Install JS deps first for better layer caching.
+COPY package.json package-lock.json* ./
+RUN npm install --no-audit --no-fund
+
+# Then copy the rest of the test files.
+COPY playwright.config.ts tsconfig.json ./
+COPY tests/ ./tests/
+
+ENV CI=1
+
+# docker-compose drives the entrypoint; default is the full suite.
+CMD ["npx", "playwright", "test"]

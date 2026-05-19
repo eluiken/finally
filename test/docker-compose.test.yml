@@ -1,0 +1,51 @@
+# E2E test rig: the FinAlly app + a Playwright container that drives it.
+#
+# Usage from the repo root:
+#   docker build -t finally-app:test .
+#   docker compose -f test/docker-compose.test.yml up \
+#     --build --abort-on-container-exit --exit-code-from playwright
+#
+# `finally-app:test` is built by the production Dockerfile at the repo root.
+# The Playwright container is built from test/Dockerfile.playwright.
+
+services:
+  app:
+    image: finally-app:test
+    container_name: finally-app-test
+    environment:
+      # LLM is always mocked in E2E.
+      LLM_MOCK: "true"
+      # Force the simulator (no real market data calls).
+      MASSIVE_API_KEY: ""
+      # Any value works; the chat path never reaches the network with LLM_MOCK=true.
+      OPENROUTER_API_KEY: "test-key-not-used"
+      DB_PATH: "/app/db/finally.db"
+    # Each test run starts with a fresh DB (tmpfs, discarded on teardown).
+    tmpfs:
+      - /app/db
+    expose:
+      - "8000"
+    # Optional: expose to the host for local debugging.
+    ports:
+      - "18000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0) if urllib.request.urlopen('http://localhost:8000/api/health', timeout=2).status == 200 else sys.exit(1)"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+
+  playwright:
+    build:
+      context: .
+      dockerfile: Dockerfile.playwright
+    container_name: finally-playwright
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      BASE_URL: "http://app:8000"
+    volumes:
+      # Surface the HTML report and traces on the host.
+      - ./playwright-report:/tests/playwright-report
+      - ./test-results:/tests/test-results
